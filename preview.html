@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rain card preview</title>
+  <style>
+    body { --ha-card-background:#1c1c1c; --primary-text-color:#e1e1e1; --secondary-text-color:#a5a5a5; --divider-color:#353535; margin:0; padding:16px; background:#111; color:#e1e1e1; font:14px Roboto, system-ui, sans-serif; }
+    main { display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:8px; }
+    section { width:100%; max-width:440px; }
+    p { margin:0 0 8px; color:#a5a5a5; }
+  </style>
+  <script src="rain-card.js" defer></script>
+</head>
+<body>
+  <main>
+    <section><p>Dry, like your dashboard now (mock data)</p><rain-card id="dry"></rain-card></section>
+    <section><p>Example while raining (mock data)</p><rain-card id="wet"></rain-card></section>
+  </main>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const now = Date.now();
+      const ago = (hours) => now - hours * 3600000;
+      // Hours ago, and the rain intensity from that moment on.
+      const past = [[72, 0], [67.5, 1.2], [66, 3.1], [64.2, 7.87], [63.8, 4.2], [63, 2], [62, 1.1], [60.5, 0.8], [59, 3.4],
+        [58.2, 0], [31, 3.9], [30, 3], [29, 1.1], [28, 1.6], [27, 0], [26, 2.5], [25, 7.2], [24, 1.8], [23.3, 0],
+        [12.6, 1.7], [11.83, 0]];
+
+      const show = (selector, history, lastRain, today) => {
+        const state = (value, unit) => ({ state: String(value), attributes: { unit_of_measurement: unit } });
+        const card = document.querySelector(selector);
+        card.setConfig({ intensity_entity: "sensor.rain_rate", last_rain_entity: "sensor.last_rain", today_entity: "sensor.daily_rain" });
+        card.hass = {
+          states: {
+            "sensor.rain_rate": state(history[history.length - 1][1], "mm/h"),
+            "sensor.last_rain": state(new Date(lastRain).toISOString()),
+            "sensor.daily_rain": state(today, "mm"),
+          },
+          callWS: async () => ({ "sensor.rain_rate": history.map(([hours, value]) => ({ s: String(value), lu: ago(hours) / 1000 })) }),
+        };
+      };
+
+      show("#dry", past, ago(11.83), 0);
+      show("#wet", [...past, [0.8, 2.4], [0.3, 5.2]], now, 2.1);
+    });
+  </script>
+</body>
+</html>
